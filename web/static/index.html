@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Demo học tập phân loại lát cắt CT ngực với COVIDx CT-3A.">
+  <title>CT Studio · Phân tích lát cắt CT</title>
+  <link rel="stylesheet" href="/static/styles.css?v=11">
+  <script type="module" src="/static/app.js?v=14"></script>
+</head>
+<body>
+  <main class="shell">
+    <section class="intro">
+      <div>
+        <h1>Phân tích lát cắt CT</h1>
+        <p>Tải lát cắt CT ngực để xem dự đoán và vùng ảnh ảnh hưởng đến kết quả.</p>
+      </div>
+      <div class="dataset-label">
+        <span>BỘ DỮ LIỆU</span>
+        <strong>COVIDx CT-3A</strong>
+      </div>
+    </section>
+    <p id="connection-note" class="error" role="status">
+      <span id="connection-detail"></span>
+      Mở ứng dụng tại <a href="http://127.0.0.1:8000/">http://127.0.0.1:8000</a> sau khi chạy <code>python web/app.py</code>.
+    </p>
+    <nav class="page-nav" aria-label="Chức năng CT Studio">
+      <button type="button" class="button" id="nav-analysis" aria-pressed="true" aria-controls="analysis-page">Phân tích ảnh</button>
+      <button type="button" class="button" id="nav-evaluation" aria-pressed="false" aria-controls="evaluation-page">Đánh giá mô hình</button>
+    </nav>
+    <div class="workspace" id="analysis-page">
+      <section class="card input-card" aria-labelledby="input-heading">
+        <header class="card-heading">
+          <div class="heading-text">
+            <h2 id="input-heading">Ảnh đầu vào</h2>
+            <span id="file-label" class="file-label">Chưa chọn ảnh</span>
+          </div>
+          <div class="view-switch" role="group" aria-label="Chế độ xem ảnh">
+            <button type="button" id="original" aria-pressed="true">Ảnh CT</button>
+            <button type="button" id="overlay" aria-pressed="false" disabled>Bản đồ</button>
+            <button type="button" id="compare" aria-pressed="false" disabled>Đối chiếu</button>
+          </div>
+        </header>
+        <div class="viewer" aria-busy="false" id="viewer">
+          <span class="viewer-top">CT NGỰC <span class="viewer-divider"></span> LÁT CẮT 2D</span>
+          <div class="viewer-images">
+            <div class="viewer-pane">
+              <span class="pane-label" id="ct-pane-label" hidden>Ảnh CT</span>
+              <div class="frame">
+                <img id="slice" alt="Lát cắt CT ngực đang được phân tích" hidden>
+                <span id="no-image">Chọn một ảnh để xem trước</span>
+              </div>
+            </div>
+            <div class="viewer-pane" id="map-pane" hidden>
+              <span class="pane-label">Bản đồ</span>
+              <div class="frame">
+                <img id="map-slice" alt="Bản đồ vùng ảnh làm giảm điểm dự đoán khi che mờ">
+              </div>
+            </div>
+          </div>
+          <span class="viewer-caption" id="viewer-caption">Xem trước ảnh đầu vào</span>
+        </div>
+        <div class="input-controls">
+          <div id="drop-zone" class="upload">
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <div class="upload-copy"><strong>Kéo một hoặc nhiều ảnh vào đây</strong><span>PNG hoặc JPEG · tối đa 10 MB mỗi ảnh</span></div>
+            <input type="file" id="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple hidden>
+            <button class="button button-outline" type="button" id="pick">Chọn ảnh</button>
+          </div>
+          <p id="upload-error" class="error upload-error" role="alert" hidden></p>
+          <button class="button button-outline sample-add" type="button" id="sample">Thêm ảnh mẫu</button>
+          <section class="batch-queue" aria-labelledby="queue-heading">
+            <div class="queue-heading">
+              <h3 id="queue-heading">Danh sách ảnh</h3>
+              <button type="button" class="sample-button" id="clear-batch" hidden>Xóa danh sách</button>
+            </div>
+            <p id="batch-progress" class="batch-progress" role="status">Chưa có ảnh</p>
+            <div class="queue-tools" id="queue-tools" hidden>
+              <ul class="batch-summary" aria-label="Số ảnh theo nhãn dự đoán">
+                <li><strong id="batch-count-normal">0</strong><span>Bình thường</span></li>
+                <li><strong id="batch-count-pneumonia">0</strong><span>Viêm phổi</span></li>
+                <li><strong id="batch-count-covid-19">0</strong><span>COVID-19</span></li>
+              </ul>
+              <div class="queue-actions">
+                <label for="batch-filter">Lọc danh sách</label>
+                <select id="batch-filter">
+                  <option value="all">Tất cả ảnh</option>
+                  <option value="pending">Chưa phân tích</option>
+                  <option value="done">Hoàn tất</option>
+                  <option value="error">Có lỗi</option>
+                  <option value="close">Dự đoán sát nhau</option>
+                  <option value="mismatch">Khác nhãn ảnh mẫu</option>
+                  <option value="Normal">Bình thường</option>
+                  <option value="Pneumonia">Viêm phổi</option>
+                  <option value="COVID-19">COVID-19</option>
+                </select>
+                <button type="button" class="button button-outline" id="export-csv" disabled>Tải CSV</button>
+              </div>
+            </div>
+            <p class="batch-progress" id="filter-empty" hidden>Chưa có ảnh phù hợp với bộ lọc.</p>
+            <ul id="batch-list" class="batch-list"></ul>
+          </section>
+        </div>
+      </section>
+      <section class="card result-card" aria-labelledby="result-heading">
+        <header class="card-heading result-heading">
+          <div class="heading-text">
+            <h2 id="result-heading">Kết quả phân tích</h2>
+            <span class="file-label">Dự đoán trên một lát cắt</span>
+          </div>
+          <span class="status" id="status" role="status">Sẵn sàng</span>
+        </header>
+        <div class="result-content">
+          <div class="prediction" id="prediction" aria-live="polite">
+            <span class="eyebrow">NHÃN DỰ ĐOÁN</span>
+            <strong id="prediction-label">Chưa phân tích</strong>
+            <span id="prediction-detail">Chọn ảnh mẫu hoặc tải một lát cắt CT.</span>
+          </div>
+          <div id="close-prediction" class="close-prediction" hidden>
+            <strong>Mô hình cho điểm hai nhãn gần nhau</strong>
+            <p id="close-detail"></p>
+          </div>
+          <div class="scores-title"><h3>Điểm theo lớp</h3><span>0–100%</span></div>
+          <div class="score-list" id="score-list"></div>
+          <div class="insight">
+            <span class="insight-icon" aria-hidden="true">◎</span>
+            <div class="insight-copy">
+              <h3>Vùng ảnh ảnh hưởng đến dự đoán</h3>
+              <p id="insight-text">Sau khi phân tích, mở Bản đồ để xem những vùng ảnh có ảnh hưởng đến điểm của lớp dự đoán.</p>
+              <div id="region-evidence" class="region-details" hidden>
+                <button type="button" id="region-toggle" class="region-toggle" aria-expanded="false" aria-controls="region-panel">Xem cách kiểm tra</button>
+                <div id="region-panel" hidden>
+                  <p>Mức giảm điểm được tính bằng điểm ban đầu trừ đi điểm sau khi làm mờ vùng đánh dấu.</p>
+                  <dl class="region-evidence">
+                    <div><dt>Điểm ban đầu</dt><dd id="region-before"></dd></div>
+                    <div><dt>Điểm sau khi làm mờ vùng đánh dấu</dt><dd id="region-after"></dd></div>
+                    <div><dt>Mức giảm điểm</dt><dd id="region-drop"></dd></div>
+                  </dl>
+                </div>
+              </div>
+              <div class="legend" id="legend" hidden>
+                <span>Ít ảnh hưởng</span> <span class="legend-line" aria-hidden="true"></span> <span>Ảnh hưởng nhiều</span>
+              </div>
+            </div>
+          </div>
+          <p id="error" class="error" role="alert" hidden></p>
+          <button type="button" class="button button-primary" id="analyze" disabled><span aria-hidden="true">✧</span> <span id="analyze-label">Phân tích ảnh</span></button>
+        </div>
+      </section>
+    </div>
+    <section id="evaluation-page" aria-labelledby="evaluation-heading" hidden>
+      <div class="card evaluation-card">
+        <h2 id="evaluation-heading">So sánh mô hình</h2>
+        <p id="evaluation-status" role="status">Đang đọc kết quả đánh giá…</p>
+        <div id="evaluation-comparison" hidden>
+          <p id="selection-summary"></p>
+          <div class="table-scroll">
+            <table class="evaluation-table">
+              <thead><tr><th scope="col">Mô hình</th><th scope="col">Macro-F1 validation</th><th scope="col">Accuracy validation</th><th scope="col">Macro-F1 test</th><th scope="col">Accuracy test</th></tr></thead>
+              <tbody id="comparison-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="evaluation-grid" id="evaluation-breakdown" hidden>
+        <section class="card evaluation-card" aria-labelledby="matrix-heading">
+          <h3 id="matrix-heading">Ma trận nhầm lẫn</h3>
+          <p>Hàng là nhãn bộ dữ liệu. Cột là nhãn dự đoán.</p>
+          <div class="table-scroll">
+            <table class="evaluation-table">
+              <thead><tr><th scope="col">Nhãn</th><th scope="col">Bình thường</th><th scope="col">Viêm phổi</th><th scope="col">COVID-19</th></tr></thead>
+              <tbody id="matrix-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="card evaluation-card" aria-labelledby="per-class-heading">
+          <h3 id="per-class-heading">Chỉ số từng lớp trên test</h3>
+          <p>Kết quả của mô hình được chọn cho demo.</p>
+          <div class="table-scroll">
+            <table class="evaluation-table">
+              <thead><tr><th scope="col">Nhãn</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1</th><th scope="col">Số ảnh</th></tr></thead>
+              <tbody id="class-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
