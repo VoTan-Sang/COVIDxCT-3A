@@ -1,0 +1,15 @@
+{
+  "comparison": {
+    "schema": 1,
+    "data": "0feabb031473630b8b415084875584f4135a696c7857cec178ce69f1e9065b22",
+    "feature_dir": "features_46cbc343d988",
+    "seed": 42,
+    "mode": "full",
+    "epochs": 30,
+    "patience": 6
+  },
+  "winner": "hist_gradient_boosting",
+  "best_epoch": 26,
+  "bundle_sha256": "a1157a2b7281862243c7619345b48ad79e2d6bea5e5414a8aef14f58550d8a82",
+  "validation_macro_f1": 0.8306830296081872
+}

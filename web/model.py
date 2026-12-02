@@ -110,7 +110,9 @@ def sample_bytes(index=0):
 @lru_cache(maxsize=1)
 def sample_labels():
     archive, filenames = sample_catalog()
-    manifest = archive.parents[2] / "val.csv"
+    manifest = archive.with_name("sample_labels.csv")
+    if not manifest.is_file():
+        manifest = archive.parents[2] / "val.csv"
     if not manifest.is_file():
         return {}
     names = set(filenames)
